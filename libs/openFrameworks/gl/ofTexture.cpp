@@ -487,6 +487,11 @@ void ofTexture::allocate(const ofTextureData & textureData, int glFormat, int pi
         glTexParameterf(texData.textureTarget, GL_TEXTURE_MIN_FILTER, texData.minFilter);
         glTexParameterf(texData.textureTarget, GL_TEXTURE_WRAP_S, texData.wrapModeHorizontal);
         glTexParameterf(texData.textureTarget, GL_TEXTURE_WRAP_T, texData.wrapModeVertical);
+
+        // For 3D and 2D array textures, also set wrap mode for depth dimension
+        if (texData.textureTarget == GL_TEXTURE_2D_ARRAY || texData.textureTarget == GL_TEXTURE_3D) {
+            glTexParameteri(texData.textureTarget, GL_TEXTURE_WRAP_R, GL_REPEAT);
+        }
     
 #ifndef TARGET_PROGRAMMABLE_GL
         if (!ofIsGLProgrammableRenderer()){
