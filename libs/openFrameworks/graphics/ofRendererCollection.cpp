@@ -26,6 +26,17 @@ std::shared_ptr<ofBaseGLRenderer> ofRendererCollection::getGLRenderer(){
 
 bool ofRendererCollection::rendersPathPrimitives(){return true;}
 
+
+int ofRendererCollection::getMaxTextureSize() {
+	// pull the value from the first renderer.
+	if (!renderers.empty()) {
+		return renderers.front()->getMaxTextureSize();
+	} else {
+		ofLogWarning() << "No renderer in renderer collection, max texture size requested. Returning 0.";
+		return 0;
+	}
+}
+
 void ofRendererCollection::startRender(){
 	for(auto renderer: renderers){
 		renderer->startRender();
@@ -89,6 +100,12 @@ void ofRendererCollection::draw(const ofBaseVideoDraws & video, float x, float y
    for(auto renderer: renderers){
 	   renderer->draw(video,x,y,w,h);
    }
+}
+
+void ofRendererCollection::drawBackgroundGradient(const ofFloatColor& start, const ofFloatColor& end, ofGradientMode mode) const {
+	for(auto renderer: renderers){
+		renderer->drawBackgroundGradient(start, end, mode);
+	}
 }
 
 /*void bind(const ofBaseVideoDraws & video) const{
@@ -556,6 +573,12 @@ void ofRendererCollection::setDepthTest(bool depthTest) {
    }
 }
 
+void ofRendererCollection::setDepthWrite(bool write) {
+	for(auto renderer: renderers){
+		renderer->setDepthWrite(write);
+	}
+}
+
 void ofRendererCollection::setBlendMode(ofBlendMode blendMode){
    for(auto renderer: renderers){
 	   renderer->setBlendMode(blendMode);
@@ -573,16 +596,12 @@ void ofRendererCollection::setCircleResolution(int res){
 }
 void ofRendererCollection::enablePointSprites(){
    for(auto renderer: renderers){
-		if(renderer->getType()=="GL" || renderer->getType()=="ProgrammableGL"){
-			std::dynamic_pointer_cast<ofBaseGLRenderer>(renderer)->enablePointSprites();
-		}
+	   renderer->enablePointSprites();
 	}
 }
 void ofRendererCollection::disablePointSprites(){
    for(auto renderer: renderers){
-		if(renderer->getType()=="GL" || renderer->getType()=="ProgrammableGL"){
-			std::dynamic_pointer_cast<ofBaseGLRenderer>(renderer)->disablePointSprites();
-		}
+	   renderer->disablePointSprites();
 	}
 }
 

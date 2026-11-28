@@ -70,7 +70,7 @@ PLATFORM_REQUIRED_ADDONS =
 ##########################################################################################
 
 ifndef MAC_OS_MIN_VERSION
-	MAC_OS_MIN_VERSION = 10.15
+	MAC_OS_MIN_VERSION = 12.0
 endif
 
 ifndef MAC_OS_STD_LIB
@@ -82,7 +82,12 @@ ifndef MAC_OS_C_VER
 endif
 
 ifndef MAC_OS_CPP_VER
-    MAC_OS_CPP_VER = -std=c++2b
+	# Prefer ISO C++23. Apple Clang 15 from the command line only accepts the draft alias c++2b.
+	ifeq ($(shell echo 'int main(){return 0;}' | xcrun clang++ -std=c++23 -x c++ - -fsyntax-only >/dev/null 2>&1; echo $$?),0)
+		MAC_OS_CPP_VER = -std=c++23
+	else
+		MAC_OS_CPP_VER = -std=c++2b
+	endif
 endif
 
 # Link against libstdc++ to silence tr1/memory errors on latest versions of osx
@@ -101,7 +106,19 @@ ifeq ($(shell xcode-select -print-path 2> /dev/null; echo $$?),0)
 	MAC_OS_SDK_PATH=$(MAC_OS_XCODE_ROOT)/Platforms/MacOSX.platform/Developer/SDKs
 
 	ifndef MAC_OS_SDK
-		ifeq ($(wildcard $(MAC_OS_SDK_PATH)/MacOSX14.5.sdk),$(MAC_OS_SDK_PATH)/MacOSX14.5.sdk)
+		ifeq ($(wildcard $(MAC_OS_SDK_PATH)/MacOSX15.5.sdk),$(MAC_OS_SDK_PATH)/MacOSX15.5.sdk)
+            MAC_OS_SDK=15.5
+		else ifeq ($(wildcard $(MAC_OS_SDK_PATH)/MacOSX15.4.sdk),$(MAC_OS_SDK_PATH)/MacOSX15.4.sdk)
+            MAC_OS_SDK=15.4
+		else ifeq ($(wildcard $(MAC_OS_SDK_PATH)/MacOSX15.3.sdk),$(MAC_OS_SDK_PATH)/MacOSX15.3.sdk)
+            MAC_OS_SDK=15.3
+		else ifeq ($(wildcard $(MAC_OS_SDK_PATH)/MacOSX15.2.sdk),$(MAC_OS_SDK_PATH)/MacOSX15.2.sdk)
+            MAC_OS_SDK=15.2
+		else ifeq ($(wildcard $(MAC_OS_SDK_PATH)/MacOSX15.1.sdk),$(MAC_OS_SDK_PATH)/MacOSX15.1.sdk)
+            MAC_OS_SDK=15.1
+		else ifeq ($(wildcard $(MAC_OS_SDK_PATH)/MacOSX15.0.sdk),$(MAC_OS_SDK_PATH)/MacOSX15.0.sdk)
+            MAC_OS_SDK=15.0
+		else ifeq ($(wildcard $(MAC_OS_SDK_PATH)/MacOSX14.5.sdk),$(MAC_OS_SDK_PATH)/MacOSX14.5.sdk)
             MAC_OS_SDK=14.5
 		else ifeq ($(wildcard $(MAC_OS_SDK_PATH)/MacOSX14.4.sdk),$(MAC_OS_SDK_PATH)/MacOSX14.4.sdk)
             MAC_OS_SDK=14.4
@@ -252,7 +269,6 @@ endif
 ##########################################################################################
 
 # core sources
-PLATFORM_CORE_EXCLUSIONS += $(OF_LIBS_PATH)/openFrameworks/app/ofAppGlutWindow.cpp
 PLATFORM_CORE_EXCLUSIONS += $(OF_LIBS_PATH)/openFrameworks/video/ofDirectShowGrabber.cpp
 PLATFORM_CORE_EXCLUSIONS += $(OF_LIBS_PATH)/openFrameworks/video/ofDirectShowPlayer.cpp
 PLATFORM_CORE_EXCLUSIONS += $(OF_LIBS_PATH)/openFrameworks/video/ofMediaFoundationPlayer.cpp
@@ -353,6 +369,7 @@ PLATFORM_FRAMEWORKS += IOKit
 PLATFORM_FRAMEWORKS += OpenGL
 PLATFORM_FRAMEWORKS += QuartzCore
 PLATFORM_FRAMEWORKS += Security
+PLATFORM_FRAMEWORKS += CFNetwork
 PLATFORM_FRAMEWORKS += SystemConfiguration
 
 
@@ -399,6 +416,13 @@ PLATFORM_FRAMEWORKS_SEARCH_PATHS = /System/Library/Frameworks
 ################################################################################
 #PLATFORM_CC=
 
+# app version (CFBundleShortVersionString, shown in the About window) and build
+# number (CFBundleVersion); set APP_VERSION / APP_BUILD in the project's config.make
+APP_VERSION ?= 1.0
+APP_BUILD ?= 1
+# bundle id (CFBundleIdentifier); set APP_BUNDLE_ID in the project's config.make
+APP_BUNDLE_ID ?= cc.openFrameworks.$(BIN_NAME)
+
 afterplatform: $(TARGET_NAME)
 	@rm -rf bin/$(BIN_NAME).app
 	@mkdir -p bin/$(BIN_NAME).app
@@ -422,8 +446,9 @@ afterplatform: $(TARGET_NAME)
 	@sed -i '' 's/\$${DEVELOPMENT_LANGUAGE}/English/g' bin/$(BIN_NAME).app/Contents/Info.plist
 	@sed -i '' 's/\$${EXECUTABLE_NAME}/$(BIN_NAME)/g' bin/$(BIN_NAME).app/Contents/Info.plist
 	@sed -i '' 's/\$${TARGET_NAME}/$(BIN_NAME)/g' bin/$(BIN_NAME).app/Contents/Info.plist
-	@sed -i '' 's/\$${PRODUCT_BUNDLE_IDENTIFIER}/cc.openFrameworks.$(BIN_NAME)/g' bin/$(BIN_NAME).app/Contents/Info.plist
-	@sed -i '' 's/\$${MARKETING_VERSION}/1.0/g' bin/$(BIN_NAME).app/Contents/Info.plist
+	@sed -i '' 's/\$${PRODUCT_BUNDLE_IDENTIFIER}/$(APP_BUNDLE_ID)/g' bin/$(BIN_NAME).app/Contents/Info.plist
+	@sed -i '' 's/\$${MARKETING_VERSION}/$(APP_VERSION)/g' bin/$(BIN_NAME).app/Contents/Info.plist
+	@sed -i '' 's/\$${CURRENT_PROJECT_VERSION}/$(APP_BUILD)/g' bin/$(BIN_NAME).app/Contents/Info.plist
 
 	@echo TARGET=$(TARGET)
 	@mv $(TARGET) bin/$(BIN_NAME).app/Contents/MacOS

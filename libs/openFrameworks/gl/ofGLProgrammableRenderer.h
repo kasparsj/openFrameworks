@@ -8,6 +8,7 @@
 #include "ofPolyline.h"
 #include "ofBitmapFont.h"
 #include "ofPath.h"
+#include "ofVbo.h"
 
 class ofShapeTessellation;
 class ofFbo;
@@ -22,6 +23,8 @@ public:
 
     static const std::string TYPE;
 	const std::string & getType(){ return TYPE; }
+	
+	int getMaxTextureSize();
     
     void startRender();
     void finishRender();
@@ -44,6 +47,8 @@ public:
 	void drawElementsInstanced(const ofVbo & vbo, GLuint drawMode, int amt, int primCount) const;
 	void draw(const ofVboMesh & mesh, ofPolyRenderMode renderType) const;
 	void drawInstanced(const ofVboMesh & mesh, ofPolyRenderMode renderType, int primCount) const;
+	void drawBackgroundGradient(const ofFloatColor& start, const ofFloatColor& end, ofGradientMode mode) const;
+	
     ofPath & getPath();
     
     
@@ -126,6 +131,7 @@ public:
 	void setLineWidth(float lineWidth);
 	void setPointSize(float pointSize);
 	void setDepthTest(bool depthTest);
+	void setDepthWrite(bool write);
 	void setLineSmoothing(bool smooth);
 	void setBlendMode(ofBlendMode blendMode);
 	void enablePointSprites();
@@ -204,7 +210,7 @@ public:
 	void unbind(const ofCamera & camera);
 
 	void bind(const ofFbo & fbo);
-#ifndef TARGET_OPENGLES
+#if !defined(TARGET_OPENGLES) || (defined(GL_ES_VERSION_3_0) && defined(TARGET_OPENGLES_3))
 	void bindForBlitting(const ofFbo & fboSrc, ofFbo & fboDst, int attachmentPoint);
 #endif
 	void unbind(const ofFbo & fbo);

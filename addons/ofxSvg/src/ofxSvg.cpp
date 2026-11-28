@@ -397,7 +397,7 @@ int ofxSvg::getNumPath() {
 	if( mPaths.size() < 1 ) {
 		getPaths();
 	}
-	return mPaths.size();
+	return static_cast<int>(mPaths.size());
 }
 
 //--------------------------------------------------------------
@@ -1093,6 +1093,9 @@ void ofxSvg::_parsePolylinePolygon( ofXml& tnode, std::shared_ptr<ofxSvgPath> aS
 			aSvgPath->path.close();
 		}
 	}
+	if( aSvgPath ){
+		aSvgPath->getBoundingBox();
+	}
 }
 // reference: https://www.w3.org/TR/SVG2/paths.html#PathData
 //--------------------------------------------------------------
@@ -1235,7 +1238,6 @@ void ofxSvg::_parsePath( ofXml& tnode, std::shared_ptr<ofxSvgPath> aSvgPath ) {
 		
 		// up to next valid character //
 		std::string currentString;
-		bool bFoundValidNextChar = false;
 		auto pos = index+1;
 		if( pos >= ostring.size() ) {
 //			ofLogVerbose("ofxSvg") << "pos is greater than string size: " << pos << " / " << ostring.size();
@@ -1258,7 +1260,7 @@ void ofxSvg::_parsePath( ofXml& tnode, std::shared_ptr<ofxSvgPath> aSvgPath ) {
 		}
 		
 		
-		int cindex = index;
+		int cindex = static_cast<int>(index);
 		index += currentString.size()+1;
 		
 		
@@ -1627,7 +1629,7 @@ void ofxSvg::_parsePath( ofXml& tnode, std::shared_ptr<ofxSvgPath> aSvgPath ) {
 //							if( i == 0 ) {
 //								aSvgPath->path.moveTo(tline[0]);
 //							} else {
-								aSvgPath->path.lineTo(tline[i]);
+								aSvgPath->path.lineTo(tline[static_cast<int>(i)]);
 //							}
 						}
 					}
@@ -1653,6 +1655,9 @@ void ofxSvg::_parsePath( ofXml& tnode, std::shared_ptr<ofxSvgPath> aSvgPath ) {
 		}
 		
 		justInCase++;
+	}
+	if( aSvgPath ){
+		aSvgPath->getBoundingBox();
 	}
 }
 
@@ -1806,7 +1811,7 @@ glm::mat4 ofxSvg::setTransformFromSvgMatrixString( string aStr, std::shared_ptr<
 	
 	if( ofIsStringInString(aStr, "translate")) {
 		auto transStr = aStr;
-		auto tp = _parseMatrixString(transStr, "translate", false );
+		auto tp = _parseMatrixString(transStr, "translate", true );
 		tp.z = 0.f;
 		ofLogVerbose("ofxSvg::setTransformFromSvgMatrixString") << aele->getTypeAsString() << " name: " << aele->getName() << " translate: " << tp;
 //		apos += tp;
@@ -2172,6 +2177,9 @@ std::shared_ptr<ofxSvgPath> ofxSvg::add( const ofPath& apath ) {
 	auto path = std::make_shared<ofxSvgPath>();
 	path->path = apath;
 	path->applyStyle(mCurrentCss);
+	
+	path->getBoundingBox(); //force the generation of the bounding box in the main thread.
+	
 	_getPushedGroup()->add(path);
 	recalculateLayers();
 	mPaths.clear();

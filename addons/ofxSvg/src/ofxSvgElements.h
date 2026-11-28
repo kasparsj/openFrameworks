@@ -213,6 +213,13 @@ public:
 	virtual ofRectangle getBoundingBox() override {
 		if(mBBoxNeedsRecalc) {
 			mBBoxNeedsRecalc = false;
+			
+			// Note: Hack to force outlines by setting a stroke if there is none.
+			float prevStrokeWidth = path.getStrokeWidth();
+			if( prevStrokeWidth < 1.0f ) {
+				path.setStrokeWidth(1.f);
+			}
+			
 //			ofRectangle brect;
 			const auto& outlines = path.getOutline();
 			if( outlines.size() > 0 ) {
@@ -232,6 +239,13 @@ public:
 					}
 				}
 			}
+			
+			if( path.getCommands().size() && outlines.size() == 0 ){
+				ofLogError("ofxSvgPath::getBoundingBox()" ) << " path outline size is 0 - you may need to call this function in a main thread to get the correct bounds "; 
+				mBBoxNeedsRecalc = true;
+			}
+			
+			path.setStrokeWidth(prevStrokeWidth);
 		}
 		return mBounds;
 	};
@@ -392,6 +406,7 @@ public:
 	};
 	
 	void load();
+	bool load( const of::filesystem::path& afilePath );
 	bool isLoaded() {
 		return (img.isAllocated() && img.getWidth() > 0 && img.getHeight() > 0);
 	}
@@ -566,9 +581,12 @@ public:
 	virtual ofxSvgType getType() override {return OFXSVG_TYPE_TEXT;}
 	
 	ofTrueTypeFont& getFont();
-	
+	void setText( const std::string& astring );
+	void setText( const std::string& astring, float aMaxWidth );
 	void setText( const std::string& astring, std::string aFontFamily, int aFontSize, float aMaxWidth );
 	void setText( const std::string& astring, const ofxSvgCssClass& aSvgCssClass, float aMaxWidth );
+	void updateText( const std::string& astring, float aMaxWidth);
+
 	void create();
 	void customDraw() override;
 	// going to override
@@ -612,6 +630,15 @@ public:
 		}
 	}
 	
+	/// \ brief Applied when calling setText()
+	void setCreateNewTextSpansPerLine(bool ab) {
+		mBCreateNewTextSpanPerLine = ab;
+	}
+	
+	bool isCreatingNewTextSpanPerLine() {
+		return mBCreateNewTextSpanPerLine;
+	}
+	
 /// \brief Get the local bounding box of all of the text spans.
 	virtual ofRectangle getBoundingBox() override;
 	
@@ -650,6 +677,8 @@ protected:
 	SpanData extractSpanData(const std::string& spanTag);
 	bool endsWithLineEnding(const std::string& astr);
 	std::vector<std::string> splitWordsAndLineEndings(const std::string& input);
+	
+	bool mBCreateNewTextSpanPerLine = false;
 	
 };
 

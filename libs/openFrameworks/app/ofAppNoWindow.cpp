@@ -72,7 +72,9 @@ public:
 private:
 	static const std::string TYPE;
 	const std::string & getType(){return TYPE;}
-
+	
+	int getMaxTextureSize() {return 0;}
+	
 	void startRender(){}
 	void finishRender(){}
 	void update(){}
@@ -86,6 +88,7 @@ private:
 	void draw(const ofFloatImage & image, float x, float y, float z, float w, float h, float sx, float sy, float sw, float sh) const{}
 	void draw(const ofShortImage & image, float x, float y, float z, float w, float h, float sx, float sy, float sw, float sh) const{}
 	void draw(const ofBaseVideoDraws & video, float x, float y, float w, float h) const{}
+	void drawBackgroundGradient(const ofFloatColor& start, const ofFloatColor& end, ofGradientMode mode) const {};
 
 	//--------------------------------------------
 	// transformations
@@ -154,6 +157,7 @@ private:
 	void enablePointSprites(){};
 	void disablePointSprites(){};
 	void setDepthTest(bool){};
+	void setDepthWrite(bool write){};
 
 	// color options
 	void setColor(float r, float g, float b){}; // 0-1

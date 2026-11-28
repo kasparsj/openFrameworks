@@ -6,16 +6,7 @@
 #define OF_VERSION_PATCH 1
 #define OF_VERSION_PRE_RELEASE ""
 
-// core: ---------------------------
-#include <stdint.h>
-#include <cstdio>
-#include <cstdlib>
-#include <string>
-#include <cstring>
-#include <iostream>
-#include <vector>
-#include <memory>
-#include <functional>
+
 
 // Set to 1 for compatibility with old projects using ofVec instead of glm
 #ifndef OF_USE_LEGACY_VECTOR_MATH
@@ -110,12 +101,11 @@ enum ofTargetPlatform{
         #define TARGET_OF_IOS
         #define TARGET_OF_TVOS
         #define TARGET_OPENGLES
-        #define TARGET_IMPLEMENTS_URL_LOADER
     #elif TARGET_OS_WATCH
         #define TARGET_OF_IOS
         #define TARGET_OF_WATCHOS
         #define TARGET_OPENGLES
-        #define TARGET_IMPLEMENTS_URL_LOADER
+        #define OF_NO_URL_LOADER // no URL loader for watchOS yet
     #elif TARGET_OS_VISION
         #define TARGET_OF_IOS
         #define TARGET_OF_XROS
@@ -154,6 +144,12 @@ enum ofTargetPlatform{
 	#define GLEW_NO_GLU
     #define TARGET_GLFW_WINDOW
     #define OF_CAIRO
+	// wglew.h needs the Windows types; glew.h only includes windows.h when
+	// APIENTRY isn't defined yet (it is after some headers, e.g. OpenCV on ARM64)
+	#ifndef WIN32_LEAN_AND_MEAN
+		#define WIN32_LEAN_AND_MEAN
+	#endif
+	#include <windows.h>
 	#include "GL/glew.h"
 	#include "GL/wglew.h"
 	#define OF_RTAUDIO
@@ -228,8 +224,15 @@ enum ofTargetPlatform{
 #endif
 
 #ifdef TARGET_LINUX
+    #define OF_CAIRO
 
-	#ifdef TARGET_LINUX_ARM
+	#if defined(TARGET_LINUX_ARM) || defined(TARGET_OPENGLES)
+		#ifndef TARGET_OPENGLES
+			#define TARGET_OPENGLES
+		#endif
+		#if !defined(TARGET_PROGRAMMABLE_GL) && !defined(TARGET_FORCE_GLES_1)
+			#define TARGET_PROGRAMMABLE_GL
+		#endif
 		#ifdef TARGET_RASPBERRY_PI
 			#include <bcm_host.h>
 			// rpi firmware headers define countof
@@ -239,12 +242,25 @@ enum ofTargetPlatform{
 
 		#include <GLES/gl.h>
 		#include <GLES/glext.h>
+		#include <GLES3/gl3.h>
 		#include <GLES2/gl2.h>
 		#include <GLES2/gl2ext.h>
 
 		#define EGL_EGLEXT_PROTOTYPES
 		#include <EGL/egl.h>
 		#include <EGL/eglext.h>
+
+		#ifndef TARGET_RASPBERRY_PI
+			#define TARGET_GLFW_WINDOW
+			#define OF_RTAUDIO
+			#ifndef __LINUX_PULSE__
+				#define __LINUX_PULSE__
+			#endif
+			#ifndef __LINUX_ALSA__
+				#define __LINUX_ALSA__
+			#endif
+			#define __LINUX_OSS__
+		#endif
 	#else // desktop linux
         #define TARGET_GLFW_WINDOW
         #define OF_RTAUDIO
@@ -289,13 +305,24 @@ enum ofTargetPlatform{
 
 #ifdef TARGET_ANDROID
 	#include <typeinfo>
+	#include <unistd.h>
 	#include <GLES/gl.h>
-	#define GL_GLEXT_PROTOTYPES
+ 	#define GL_GLEXT_PROTOTYPES
 	#include <GLES/glext.h>
-
+	#if __ANDROID_API__ >= 18
+		#include <GLES3/gl3.h>
+	#endif
+	#if __ANDROID_API__ >= 21
+		#include <GLES3/gl31.h> // only works on Android-21+
+		#include <GLES3/gl3ext.h>
+	#endif
+	#if __ANDROID_API__ >= 24
+		#include <GLES3/gl32.h>
+	#endif
+	#ifndef __gl3_h_
 	#include <GLES2/gl2.h>
 	#include <GLES2/gl2ext.h>
-
+	#endif
 	#define TARGET_LITTLE_ENDIAN
 #endif
 
@@ -303,14 +330,12 @@ enum ofTargetPlatform{
 	#define GL_GLEXT_PROTOTYPES
 	#include <GLES/gl.h>
 	#include <GLES/glext.h>
+	#include <GLES3/gl3.h>
 	#include <GLES2/gl2.h>
 	#include <GLES2/gl2ext.h>
-	#include <GLES3/gl3.h>
 	#include <GL/glew.h>
-
 	#include "EGL/egl.h"
 	#include "EGL/eglext.h"
-
 	#define TARGET_LITTLE_ENDIAN
 #endif
 
@@ -328,7 +353,33 @@ typedef TESSindex ofIndexType;
 	#ifndef OF_NO_FMOD
 		#define OF_NO_FMOD
 	#endif
-	#include <arm64_neon.h> // intrinsics SIMD on https://learn.microsoft.com/en-us/cpp/intrinsics/arm64-intrinsics?view=msvc-170
+	#if defined(_MSC_VER)
+		#include <arm64_neon.h> // intrinsics SIMD on https://learn.microsoft.com/en-us/cpp/intrinsics/arm64-intrinsics?view=msvc-170
+	#else
+		#include <arm_neon.h> // MinGW / MSYS2 clangarm64 (arm64_neon.h is MSVC's)
+	#endif
+#endif
+
+#ifdef TARGET_OPENGLES
+	#if !defined(TARGET_OPENGLES_3)
+        #if defined(GL_ES_VERSION_3_0) || \
+            (defined(TARGET_EMSCRIPTEN) && defined(USE_WEBGL2)) || \
+            defined(TARGET_OPENGLES_3_1) || defined(TARGET_OPENGLES_3_2)
+            #define TARGET_OPENGLES_3
+            #if defined(GL_ES_VERSION_3_1)
+            	#define TARGET_OPENGLES_3_1
+            #endif
+            #if defined(GL_ES_VERSION_3_2)
+            	#define TARGET_OPENGLES_3_2
+            #endif
+        #endif
+    #endif
+    // User can force-disable GLES3
+    #if defined(TARGET_FORCE_GLES_2) || defined(TARGET_FORCE_GLES_1)
+        #undef TARGET_OPENGLES_3
+        #undef TARGET_OPENGLES_3_1
+        #undef TARGET_OPENGLES_3_2
+    #endif
 #endif
 
 //------------------------------------------------ soundplayer
@@ -337,7 +388,8 @@ typedef TESSindex ofIndexType;
     #undef USE_FMOD
     #if defined(TARGET_OF_IOS) || defined(TARGET_OSX)
         #define OF_SOUND_PLAYER_AV_ENGINE
-    #elif defined(TARGET_WIN32)
+    #elif defined(TARGET_WIN32) && !defined(TARGET_MINGW)
+		// MSYS2 builds use OpenAL (below); the Media Foundation player is Visual Studio only
 		#define OF_SOUND_PLAYER_MEDIA_FOUNDATION
 	#endif
 #endif

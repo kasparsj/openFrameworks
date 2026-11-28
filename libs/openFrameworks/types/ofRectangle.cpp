@@ -438,8 +438,8 @@ bool ofRectangle::inside(const glm::vec3& p) const {
 
 //----------------------------------------------------------
 bool ofRectangle::inside(const glm::vec2& p) const {
-	return p.x > getMinX() && p.y > getMinY() &&
-		   p.x < getMaxX() && p.y < getMaxY();
+	return p.x >= getMinX() && p.y >= getMinY() &&
+		   p.x <= getMaxX() && p.y <= getMaxY();
 }
 
 //----------------------------------------------------------
@@ -714,7 +714,7 @@ float ofRectangle::getVertAnchor(ofAlignVert anchor) const {
 
 //----------------------------------------------------------
 bool ofRectangle::operator != (const ofRectangle& rect) const {
-	return (x != rect.x) || (y != rect.y) || (width != rect.width) || (height != rect.height);
+	return !(*this == rect);
 }
 
 //----------------------------------------------------------

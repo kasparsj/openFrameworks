@@ -36,6 +36,7 @@ public:
 								// of the contour, if the contour runs
 								// along a straight line, for example...
 
+	using ofBaseDraws::draw;
 	virtual void draw() const { draw(0,0, _width, _height); };
 	virtual void draw( float x, float y ) const { draw(x,y, _width, _height); };
 	virtual void draw( float x, float y, float w, float h ) const;
@@ -53,10 +54,14 @@ public:
 		int  _width;
 		int  _height;
 		ofxCvGrayscaleImage     inputCopy;
+#if CV_MAJOR_VERSION >= 5
+		// OpenCV 5 dropped CvSeq / CvMemStorage; findContours uses cv::findContours.
+#else
 		CvMemStorage*           contour_storage;
 		CvMemStorage*           storage;
 		CvMoments*              myMoments;
 		std::vector<CvSeq*>     cvSeqBlobs;  //these will become blobs
+#endif
 		
 		ofPoint anchor;
 		bool  bAnchorIsPct;      

@@ -10,6 +10,8 @@
 #if defined(TARGET_LINUX) && !defined(TARGET_RASPBERRY_PI_LEGACY)
 typedef struct _XIM * XIM;
 typedef struct _XIC * XIC;
+typedef struct wl_display wl_display;
+typedef struct wl_surface wl_surface;
 #endif
 
 class ofBaseApp;
@@ -171,6 +173,12 @@ public:
 
 	void setWindowIcon(const of::filesystem::path & path);
 	void setWindowIcon(const ofPixels & iconPixels);
+
+	wl_display * getWaylandDisplay();
+	wl_surface * getWaylandSurface();
+
+	// Helper to detect the current backend
+	bool isUsingWayland() const;
 #endif
 
 #if defined(TARGET_LINUX) && !defined(TARGET_OPENGLES)
@@ -208,12 +216,14 @@ private:
 	static void 	drop_cb(GLFWwindow* windowP_, int numFiles, const char** dropString);
 	static void		error_cb(int errorCode, const char* errorDescription);
  	static void   refresh_cb(GLFWwindow * windowP_);
+	static void   focus_cb(GLFWwindow * windowP_, int focused);
 
 	void close();
 
 #if defined(TARGET_LINUX) && !defined(TARGET_RASPBERRY_PI_LEGACY)
 	XIM xim;
 	XIC xic;
+	bool usingWayland;
 #endif
 
 	std::unique_ptr<ofCoreEvents> coreEvents;
@@ -234,6 +244,7 @@ private:
 
 	int nFramesSinceWindowResized;
 	bool bWindowNeedsShowing;
+	bool bWindowFocused = true;
 
 #ifdef TARGET_RASPBERRY_PI
 	bool needsResizeCheck = false; /// Just for RPI at this point

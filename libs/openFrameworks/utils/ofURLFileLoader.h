@@ -17,19 +17,16 @@ public:
 	std::string url; ///< request url
 	std::string name; ///< optional name key for sorting
 	bool saveTo; ///< save to a file once the request is finished?
-	bool close; // auto close connection at each request - default true 
-	bool verbose; // verbose packet logs
+	bool close; ///< auto close connection at each request - default true
+	bool verbose; ///< verbose packet logs
 	std::map<std::string, std::string> headers; ///< HTTP header keys & values
 	std::string body; ///< POST body data
 	std::string contentType; ///< POST data mime type
 	std::function<void(const ofHttpResponse &)> done;
+	/// the URL loader's worker thread. range [0, 1]
+	std::function<void(const ofHttpRequest &, float)> progressCallback = nullptr; // it reports upload/download progress. Asynchronous requests invoke this callback 
 	size_t timeoutSeconds = 0;
 	bool headerOnly = false;
-
-	/// \return the unique id for this request
-	int getId() const;
-	[[deprecated("Use getId().")]]
-	int getID();
 
 	/// HTTP request type
 	enum Method{
@@ -37,6 +34,11 @@ public:
 		POST, //< submit data to be processed to a specified resource (via url)
 		PUT
 	} method;
+
+	/// \\return the unique id for this request
+	int getId() const;
+	[[deprecated("Use getId().")]]
+	int getID();
 
 private:
 	int id; ///< unique id for this request
